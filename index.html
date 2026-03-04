@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Turbofan Engine Predictor</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f4f6fb;
+text-align:center;
+padding:40px;
+}
+
+.container{
+background:white;
+padding:30px;
+border-radius:10px;
+width:500px;
+margin:auto;
+box-shadow:0px 8px 20px rgba(0,0,0,0.1);
+}
+
+input{
+width:100%;
+padding:10px;
+margin:6px 0;
+border-radius:5px;
+border:1px solid #ccc;
+}
+
+button{
+background:#4CAF50;
+color:white;
+padding:12px;
+border:none;
+border-radius:5px;
+cursor:pointer;
+margin-top:10px;
+}
+
+.result{
+margin-top:20px;
+font-size:18px;
+}
+
+.status{
+font-weight:bold;
+margin-top:10px;
+}
+
+table{
+width:100%;
+margin-top:20px;
+border-collapse:collapse;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:8px;
+}
+
+th{
+background:#eee;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Turbofan Engine Predictor</h2>
+
+<input id="engine_id" placeholder="Engine ID">
+
+<input id="op1" placeholder="Operational Setting 1">
+<input id="op2" placeholder="Operational Setting 2">
+<input id="op3" placeholder="Operational Setting 3">
+
+<input id="sensor1" placeholder="Temperature Sensor">
+<input id="sensor2" placeholder="Pressure Sensor">
+<input id="sensor3" placeholder="Fuel Flow Sensor">
+
+<button onclick="predict()">Predict</button>
+
+<div class="result" id="result"></div>
+
+<h3>Prediction History</h3>
+
+<table id="historyTable">
+
+<tr>
+<th>Engine</th>
+<th>RUL</th>
+<th>Status</th>
+<th>Time</th>
+</tr>
+
+</table>
+
+</div>
+
+<script>
+
+const API = "https://turbofan-api.icysea-fc4f4d1b.eastus.azurecontainerapps.io"
+
+async function predict(){
+
+const data = {
+
+engine_id:document.getElementById("engine_id").value,
+
+op1:parseFloat(op1.value),
+op2:parseFloat(op2.value),
+op3:parseFloat(op3.value),
+
+sensor1:parseFloat(sensor1.value),
+sensor2:parseFloat(sensor2.value),
+sensor3:parseFloat(sensor3.value)
+
+}
+
+const response = await fetch(API + "/predict",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(data)
+})
+
+const result = await response.json()
+
+document.getElementById("result").innerHTML=
+
+`Predicted RUL: <b>${result.Predicted_RUL.toFixed(2)}</b> cycles
+<br>
+Status: <b>${result.Engine_Status}</b>
+<br>
+${result.Alert}`
+
+loadHistory()
+
+}
+
+async function loadHistory(){
+
+const response = await fetch(API + "/history")
+
+const data = await response.json()
+
+const table = document.getElementById("historyTable")
+
+table.innerHTML = `
+<tr>
+<th>Engine</th>
+<th>RUL</th>
+<th>Status</th>
+<th>Time</th>
+</tr>
+`
+
+data.reverse().slice(0,5).forEach(row=>{
+
+table.innerHTML +=
+
+`<tr>
+<td>${row.engine}</td>
+<td>${row.prediction}</td>
+<td>${row.status}</td>
+<td>${row.time}</td>
+</tr>`
+
+})
+
+}
+
+loadHistory()
+
+</script>
+
+</body>
+</html>
