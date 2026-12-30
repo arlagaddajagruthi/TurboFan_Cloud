@@ -2,7 +2,7 @@ import os
 import pandas as pd
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 from sklearn.metrics import mean_squared_error
 import joblib
 
@@ -43,14 +43,18 @@ print("Training data loaded successfully.")
 X = train_df.drop(["unit", "cycle", "RUL"], axis=1)
 y = train_df["RUL"]
 
-X_train, X_val, y_train, y_val = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
+# Split by engine so cycles from one engine never land in both sets
+splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+train_idx, val_idx = next(splitter.split(X, y, groups=train_df["unit"]))
+X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
+y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
 
 model = RandomForestRegressor(n_estimators=100, random_state=42)
 model.fit(X_train, y_train)
 
 print("Model training completed.")
+val_rmse = np.sqrt(mean_squared_error(y_val, model.predict(X_val)))
+print("Validation RMSE (unseen engines):", val_rmse)
 
 # Save model
 joblib.dump(model, "rul_model.pkl")
