@@ -5,7 +5,7 @@ import pandas as pd
 import uuid
 from datetime import datetime
 import os
-import random
+import json
 from azure.data.tables import TableServiceClient
 
 app = Flask(__name__)
@@ -13,6 +13,10 @@ CORS(app)
 
 # Load ML model
 model = joblib.load("rul_model.pkl")
+
+# Training-set medians for inputs a request leaves out
+with open("defaults.json") as f:
+    defaults = json.load(f)
 
 # Azure Table connection
 connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
@@ -39,29 +43,18 @@ def predict():
         feature_names = model.feature_names_in_
 
         formatted_data = {}
+        imputed = []
 
         for feature in feature_names:
+            # Requests use short names: op_setting_1 -> op1, sensor_1 -> sensor1
+            key = feature.replace("op_setting_", "op").replace("sensor_", "sensor")
+            value = data.get(key)
 
-            if feature == "op_setting_1":
-                formatted_data[feature] = data.get("op1", 0)
+            if value is None:
+                value = defaults[feature]
+                imputed.append(key)
 
-            elif feature == "op_setting_2":
-                formatted_data[feature] = data.get("op2", 0)
-
-            elif feature == "op_setting_3":
-                formatted_data[feature] = data.get("op3", 0)
-
-            elif feature.startswith("sensor_"):
-
-                sensor_num = feature.split("_")[1]
-
-                value = data.get(f"sensor{sensor_num}")
-
-                # If sensor not provided → simulate realistic value
-                if value is None:
-                    value = random.uniform(100, 700)
-
-                formatted_data[feature] = value
+            formatted_data[feature] = value
 
         input_df = pd.DataFrame([formatted_data])
 
@@ -97,7 +90,8 @@ def predict():
         return jsonify({
             "Predicted_RUL": prediction,
             "Engine_Status": status,
-            "Alert": alert
+            "Alert": alert,
+            "Imputed_Inputs": imputed
         })
 
     except Exception as e:

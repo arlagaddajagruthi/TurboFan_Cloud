@@ -1,3 +1,4 @@
+import json
 import os
 import pandas as pd
 import numpy as np
@@ -59,6 +60,10 @@ print("Validation RMSE (unseen engines):", val_rmse)
 # Save model
 joblib.dump(model, "rul_model.pkl")
 print("Model saved as rul_model.pkl")
+
+# Typical values, used by the API for inputs a request leaves out
+with open("defaults.json", "w") as f:
+    json.dump(X_train.median().to_dict(), f)
 
 # ===============================
 # TEST ON TEST DATA
