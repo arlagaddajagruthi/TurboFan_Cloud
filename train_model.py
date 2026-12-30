@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
@@ -9,9 +10,9 @@ import joblib
 # PATHS (CHANGE ONLY IF NEEDED)
 # ===============================
 
-train_file = r"C:\Users\Jagruthi\Downloads\CloudD1\train_FD001.txt"
-test_file = r"C:\Users\Jagruthi\Downloads\CloudD1\test_FD001.txt"
-rul_file = r"C:\Users\Jagruthi\Downloads\CloudD1\RUL_FD001.txt"
+train_file = "train_FD001.txt"
+test_file = "test_FD001.txt"
+rul_file = "RUL_FD001.txt"  # optional, from the C-MAPSS download
 
 # ===============================
 # LOAD TRAINING DATA
@@ -70,7 +71,9 @@ X_test_final = test_last_cycle.drop(["unit", "cycle"], axis=1)
 
 predictions = model.predict(X_test_final)
 
-# Load true RUL
+# Load true RUL (skip the test score if the file is absent)
+if not os.path.exists(rul_file):
+    raise SystemExit("RUL_FD001.txt not found: skipping test RMSE.")
 true_rul = pd.read_csv(rul_file, header=None)
 true_rul = true_rul.iloc[:, 0]
 
